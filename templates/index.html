@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Real-Time Stock Market Dashboard — Live prices, candlestick charts, technical indicators, and AI-powered financial analysis powered by Streamlit, Plotly, and Groq." />
+    <meta name="keywords" content="stock market, stock dashboard, candlestick chart, SMA, moving average, yfinance, Groq AI, financial analysis" />
+    <title>Real-Time Stock Market Dashboard</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <!-- Dashboard stylesheet -->
+    <link rel="stylesheet" href="../static/style.css" />
+
+    <style>
+        /* ── Standalone preview styles (only used in this HTML file) ── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #0d0e12;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* ── Topbar ────────────────────────────────────────────────── */
+        header.topbar {
+            background: linear-gradient(90deg, #15161c 0%, #1a1b24 100%);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding: 18px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header.topbar .brand {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, #00f2fe, #4facfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header.topbar .badge {
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            color: #00f2fe;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        /* ── Hero Section ──────────────────────────────────────────── */
+        .hero {
+            text-align: center;
+            padding: 80px 20px 60px;
+        }
+
+        .hero h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            background: linear-gradient(45deg, #00f2fe 30%, #4facfe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+            line-height: 1.15;
+        }
+
+        .hero p {
+            color: #8e9297;
+            font-size: 1.1rem;
+            max-width: 600px;
+            margin: 0 auto 40px;
+            line-height: 1.7;
+        }
+
+        .hero .cta-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: #0d0e12;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 14px 36px;
+            border-radius: 10px;
+            text-decoration: none;
+            box-shadow: 0 4px 20px rgba(0,242,254,0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .hero .cta-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(0,242,254,0.45);
+        }
+
+        /* ── KPI Cards Row ─────────────────────────────────────────── */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            max-width: 1100px;
+            margin: 0 auto 60px;
+            padding: 0 24px;
+        }
+
+        .kpi-card {
+            background: rgba(30, 31, 38, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 20px 24px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(0,0,0,0.3);
+        }
+
+        .kpi-card .kpi-label {
+            color: #8e9297;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-card .kpi-value {
+            color: #ffffff;
+            font-size: 1.6rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .kpi-card .kpi-change {
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .kpi-card .kpi-change.up   { color: #00c853; }
+        .kpi-card .kpi-change.down { color: #ff1744; }
+
+        /* ── Features Grid ─────────────────────────────────────────── */
+        .features {
+            max-width: 1100px;
+            margin: 0 auto 80px;
+            padding: 0 24px;
+        }
+
+        .features h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            border-left: 4px solid #00f2fe;
+            padding-left: 14px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .feature-card {
+            background: rgba(30,31,38,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 24px;
+            transition: border-color 0.3s ease;
+        }
+
+        .feature-card:hover { border-color: rgba(0, 242, 254, 0.3); }
+
+        .feature-card .icon {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+
+        .feature-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+
+        .feature-card p {
+            color: #8e9297;
+            font-size: 0.88rem;
+            line-height: 1.6;
+        }
+
+        /* ── Footer ────────────────────────────────────────────────── */
+        footer {
+            text-align: center;
+            padding: 30px;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            color: #444;
+            font-size: 0.82rem;
+        }
+
+        footer a { color: #00f2fe; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Topbar -->
+    <header class="topbar">
+        <span class="brand">&#x1F4C8; StockDash</span>
+        <span class="badge">Live Dashboard</span>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <h1>Real-Time Stock Market Dashboard</h1>
+        <p>
+            Track live prices, candlestick charts, moving averages,
+            and get AI-powered financial analysis — all in one place.
+        </p>
+        <a href="http://localhost:8501" class="cta-btn" target="_blank">
+            Open Live Dashboard &rarr;
+        </a>
+    </section>
+
+    <!-- Sample KPI Cards (static preview) -->
+    <div class="kpi-row">
+        <div class="kpi-card">
+            <div class="kpi-label">Current Price</div>
+            <div class="kpi-value">$294.38 USD</div>
+            <div class="kpi-change up">&#9650; +1.73%</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Previous Close</div>
+            <div class="kpi-value">$289.36 USD</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Market Capitalization</div>
+            <div class="kpi-value">$4.32 T</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Trading Volume</div>
+            <div class="kpi-value">50,046,592</div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <section class="features">
+        <h2>Dashboard Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="icon">&#x1F4C8;</div>
+                <h3>Live Stock Prices</h3>
+                <p>Real-time data via Yahoo Finance API. Supports US stocks, Indian NSE/BSE symbols, and global tickers.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#x1F56F;&#xFE0F;</div>
+                <h3>Candlestick &amp; Line Charts</h3>
+                <p>Interactive Plotly visualisations with zoom, pan, and hover tooltips. Switch chart styles instantly.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#x1F4CA;</div>
+                <h3>SMA 20 &amp; SMA 50 Indicators</h3>
+                <p>Toggle moving averages to identify short- and medium-term trend crossovers with colour-coded overlays.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#x1F916;</div>
+                <h3>Groq AI Financial Analyst</h3>
+                <p>Generate instant stock reports or ask custom questions powered by Llama 3 via Groq Cloud API.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#x1F3E2;</div>
+                <h3>Company Profile</h3>
+                <p>Sector, industry, website, and full business summary pulled directly from Yahoo Finance metadata.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#x1F4E5;</div>
+                <h3>CSV Export</h3>
+                <p>Download historical price data for any selected stock and date range as a clean CSV file.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        Real-Time Stock Market Dashboard &mdash; Built with Python, Streamlit, Plotly &amp; Groq &bull;
+        Run locally: <a href="http://localhost:8501">localhost:8501</a>
+    </footer>
+
+</body>
+</html>
